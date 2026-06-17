@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>OcubeServices – RAG Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter",system-ui,sans-serif;background:#0f1117;min-height:100vh;color:#e2e8f0}
+table{border-collapse:collapse}
+input:focus,select:focus,textarea:focus{border-color:#7c3aed!important;box-shadow:0 0 0 3px rgba(124,58,237,.2)!important;outline:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.fade-in{animation:fadeIn .2s ease}
+@media(max-width:680px){.hide-mob{display:none!important}.mob-full{width:100%!important}}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#1a1d27}
+::-webkit-scrollbar-thumb{background:#3d4160;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getDatabase,ref,set,get,onValue,remove}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const cfg={
+  apiKey:"AIzaSyBtoZ7xAKD50y-hUs6KDZoh1rkbI9Kj60w",
+  authDomain:"rag-status-tracker.firebaseapp.com",
+  databaseURL:"https://rag-status-tracker-default-rtdb.firebaseio.com",
+  projectId:"rag-status-tracker",
+  storageBucket:"rag-status-tracker.firebasestorage.app",
+  messagingSenderId:"366623516443",
+  appId:"1:366623516443:web:0f09a1e668b02f7aa455be"
+};
+const app=initializeApp(cfg);
+const db=getDatabase(app);
+window.__fb={db,ref,set,get,onValue,remove};
+</script>
+<script type="text/babel">
+const LOGO="data:image/png;base64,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";
+
+const {useState,useEffect,useRef,useCallback}=React;
+
+/* ── constants ── */
+const PROCESSES=["Busy","KIWI","Amity","Suroskie","Housing.com","Other"];
+const ROLES=["Manager","Team Lead"];
+const RAG_CFG={
+  Green:{bg:"#16a34a",glow:"rgba(22,163,74,.3)",dim:"rgba(22,163,74,.08)",text:"#4ade80"},
+  Amber:{bg:"#d97706",glow:"rgba(217,119,6,.3)",dim:"rgba(217,119,6,.08)",text:"#fbbf24"},
+  Red:  {bg:"#dc2626",glow:"rgba(220,38,38,.3)", dim:"rgba(220,38,38,.08)", text:"#f87171"},
+};
+const REASONS={
+  Green:["No Issues – Will Continue"],
+  Amber:["Demotivated – No Promotion","Better Opportunity Outside","Health Issue","High Absenteeism","Work Pressure","Personal Reasons","No Comment Mentioned","Other"],
+  Red:  ["Non Performance – Attrition Risk","Demotivated – Team Change","No Promotion Opportunities","Work Pressure","Probable Attrition","Job Abandonment Risk","No Comment Mentioned","Other"],
+};
+const SUPER={id:"sa0",name:"Abhishek",role:"SuperAdmin",process:"All",pin:"9012"};
+const SEED=[
+  {id:"u1", name:"Pinki Kumari",    role:"Manager",  process:"Busy",       pin:"1111"},
+  {id:"u2", name:"Amit Verma",      role:"Team Lead",process:"Busy",       pin:"2222"},
+  {id:"u3", name:"Sagar Maheshwari",role:"Team Lead",process:"Busy",       pin:"3333"},
+  {id:"u4", name:"Akash Tomer",     role:"Team Lead",process:"Busy",       pin:"4444"},
+  {id:"u5", name:"Anshu Sharma",    role:"Team Lead",process:"Busy",       pin:"5555"},
+  {id:"u6", name:"Himanshu Tiwari", role:"Team Lead",process:"Busy",       pin:"6666"},
+  {id:"u7", name:"Gaurav Sharma",   role:"Team Lead",process:"KIWI",       pin:"7777"},
+  {id:"u8", name:"Parveen",         role:"Team Lead",process:"Amity",      pin:"8888"},
+  {id:"u9", name:"Arti",            role:"Team Lead",process:"Suroskie",   pin:"9999"},
+  {id:"u10",name:"Arshad/Yash",     role:"Team Lead",process:"Housing.com",pin:"0000"},
+];
+const SESS="rag_v5";
+
+/* ── firebase ── */
+const fb={
+  set:(p,v)=>window.__fb.set(window.__fb.ref(window.__fb.db,p),v),
+  get:(p)=>window.__fb.get(window.__fb.ref(window.__fb.db,p)),
+  del:(p)=>window.__fb.remove(window.__fb.ref(window.__fb.db,p)),
+  on:(p,cb)=>window.__fb.onValue(window.__fb.ref(window.__fb.db,p),cb),
+};
+
+/* ── helpers ── */
+const uid=()=>Math.random().toString(36).slice(2,10);
+const fmtDate=iso=>iso?new Date(iso).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+const now=()=>new Date().toISOString();
+
+/* ── design tokens ── */
+const T={
+  bg0:"#0f1117",bg1:"#161923",bg2:"#1d2130",bg3:"#252840",
+  bdr:"rgba(255,255,255,.07)",
+  t0:"#f1f5f9",t1:"#94a3b8",t2:"#475569",
+  acc:"#7c3aed",accHi:"#9d5cf6",
+  grn:"#22c55e",amb:"#f59e0b",red:"#ef4444",
+};
+const IS={width:"100%",padding:"9px 12px",borderRadius:8,border:"1.5px solid rgba(255,255,255,.1)",
+  fontSize:14,fontFamily:"Inter,sans-serif",background:"#1d2130",color:"#f1f5f9",outline:"none"};
+
+/* ── base components ── */
+function Inp({label,req,err,style:s={},...p}){
+  return(
+    <div style={{marginBottom:14}}>
+      {label&&<label style={{display:"block",fontSize:11,fontWeight:700,color:"#64748b",marginBottom:5,textTransform:"uppercase",letterSpacing:".6px"}}>
+        {label}{req&&<span style={{color:"#ef4444"}}> *</span>}
+      </label>}
+      <input {...p} style={{...IS,borderColor:err?"#ef4444":"rgba(255,255,255,.1)",...s}}/>
+      {err&&<p style={{color:"#f87171",fontSize:12,marginTop:4}}>{err}</p>}
+    </div>
+  );
+}
+function Sel({label,req,opts,...p}){
+  return(
+    <div style={{marginBottom:14}}>
+      {label&&<label style={{display:"block",fontSize:11,fontWeight:700,color:"#64748b",marginBottom:5,textTransform:"uppercase",letterSpacing:".6px"}}>
+        {label}{req&&<span style={{color:"#ef4444"}}> *</span>}
+      </label>}
+      <select {...p} style={{...IS,background:"#1d2130"}}>
+        {opts.map(o=><option key={o.v||o} value={o.v||o}>{o.l||o}</option>)}
+      </select>
+    </div>
+  );
+}
+function Txta({label,...p}){
+  return(
+    <div style={{marginBottom:14}}>
+      {label&&<label style={{display:"block",fontSize:11,fontWeight:700,color:"#64748b",marginBottom:5,textTransform:"uppercase",letterSpacing:".6px"}}>{label}</label>}
+      <textarea {...p} style={{...IS,resize:"vertical",minHeight:70,...p.style}}/>
+    </div>
+  );
+}
+function Btn({children,v="pri",disabled:dis,style:s={},...p}){
+  const map={
+    pri:{bg:T.acc,cl:"#fff"},
+    ghost:{bg:"transparent",cl:T.t1,border:"1px solid rgba(255,255,255,.1)"},
+    danger:{bg:"rgba(239,68,68,.15)",cl:"#f87171",border:"1px solid rgba(239,68,68,.25)"},
+    green:{bg:"rgba(34,197,94,.15)",cl:"#4ade80",border:"1px solid rgba(34,197,94,.25)"},
+    acc:{bg:T.acc,cl:"#fff"},
+  };
+  const st=map[v]||map.pri;
+  return(
+    <button {...p} disabled={dis}
+      style={{border:st.border||"none",borderRadius:9,padding:"9px 18px",fontWeight:600,fontSize:13,
+        cursor:dis?"not-allowed":"pointer",fontFamily:"inherit",background:st.bg,color:st.cl,
+        opacity:dis?.5:1,transition:"opacity .15s",...s}}>
+      {children}
+    </button>
+  );
+}
+function Modal({title,onClose,children,wide}){
+  useEffect(()=>{
+    const h=e=>{if(e.key==="Escape")onClose();};
+    document.addEventListener("keydown",h);
+    return()=>document.removeEventListener("keydown",h);
+  },[onClose]);
+  return(
+    <div onClick={e=>e.target===e.currentTarget&&onClose()}
+      style={{position:"fixed",inset:0,background:"rgba(0,0,0,.75)",zIndex:400,display:"flex",
+        alignItems:"center",justifyContent:"center",padding:16,backdropFilter:"blur(3px)"}}>
+      <div className="fade-in" style={{background:T.bg1,borderRadius:16,width:"100%",maxWidth:wide?720:500,
+        maxHeight:"92vh",overflowY:"auto",border:"1px solid rgba(255,255,255,.08)",
+        boxShadow:"0 40px 100px rgba(0,0,0,.7)"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
+          padding:"16px 22px",borderBottom:"1px solid rgba(255,255,255,.07)",
+          position:"sticky",top:0,background:T.bg1,zIndex:1}}>
+          <h2 style={{margin:0,fontSize:15,fontWeight:700,color:T.t0}}>{title}</h2>
+          <button onClick={onClose} style={{border:"none",background:T.bg3,borderRadius:7,
+            width:30,height:30,cursor:"pointer",fontSize:17,color:T.t1,lineHeight:"30px"}}>x</button>
+        </div>
+        <div style={{padding:22}}>{children}</div>
+      </div>
+    </div>
+  );
+}
+function Divider({label}){
+  return(
+    <div style={{display:"flex",alignItems:"center",gap:10,margin:"16px 0 12px"}}>
+      <div style={{flex:1,height:1,background:"rgba(255,255,255,.07)"}}/>
+      <span style={{fontSize:10,fontWeight:700,color:T.t2,textTransform:"uppercase",letterSpacing:"1px"}}>{label}</span>
+      <div style={{flex:1,height:1,background:"rgba(255,255,255,.07)"}}/>
+    </div>
+  );
+}
+function Badge({rag}){
+  const c=RAG_CFG[rag]||RAG_CFG.Green;
+  return(
+    <span style={{background:c.dim,color:c.text,borderRadius:6,padding:"3px 9px",fontSize:11,
+      fontWeight:700,border:"1px solid "+c.bg+"44",whiteSpace:"nowrap"}}>
+      <span style={{color:c.bg,marginRight:4}}>●</span>{rag}
+    </span>
+  );
+}
+function KPI({label,value,color,sub}){
+  return(
+    <div style={{background:T.bg2,borderRadius:12,padding:"16px 18px",border:"1px solid rgba(255,255,255,.06)",position:"relative",overflow:"hidden"}}>
+      <div style={{position:"absolute",top:0,left:0,width:3,height:"100%",background:color,borderRadius:"12px 0 0 12px"}}/>
+      <div style={{fontSize:30,fontWeight:900,color,lineHeight:1,marginBottom:3}}>{value}</div>
+      <div style={{fontSize:12,color:T.t1,fontWeight:600}}>{label}</div>
+      {sub&&<div style={{fontSize:11,color:T.t2,marginTop:1}}>{sub}</div>}
+    </div>
+  );
+}
+function Toast({msg,type}){
+  const bg=type==="ok"?"rgba(22,163,74,.9)":type==="err"?"rgba(220,38,38,.9)":"rgba(30,41,59,.95)";
+  return(
+    <div style={{position:"fixed",top:18,right:18,zIndex:999,background:bg,color:"#fff",
+      padding:"11px 18px",borderRadius:10,fontSize:13,fontWeight:600,
+      boxShadow:"0 8px 32px rgba(0,0,0,.5)",animation:"fadeIn .2s ease"}}>
+      {type==="ok"?"✓ ":type==="err"?"✕ ":"ℹ "}{msg}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   APP
+════════════════════════════════════════════════════════ */
+function App(){
+  const[users,setUsers]=useState([]);
+  const[members,setMembers]=useState({});
+  const[batches,setBatches]=useState([]);
+  const[session,setSess]=useState(null);
+  const[loading,setLoading]=useState(true);
+  const[fbOk,setFbOk]=useState(false);
+  const[view,setView]=useState("login");
+  const[mob,setMob]=useState(false);
+  const[toast,setToast]=useState(null);
+
+  const toast2=(msg,type="ok")=>{setToast({msg,type});setTimeout(()=>setToast(null),3000);};
+
+  /* wait for firebase module */
+  useEffect(()=>{
+    const t=setInterval(()=>{if(window.__fb){setFbOk(true);clearInterval(t);}},100);
+    return()=>clearInterval(t);
+  },[]);
+
+  /* bootstrap */
+  useEffect(()=>{
+    if(!fbOk)return;
+    fb.get("users").then(s=>{
+      if(!s.exists()){
+        const o={};SEED.forEach(u=>{o[u.id]=u;});fb.set("users",o);
+      }
+    });
+    fb.on("users",s=>setUsers(s.exists()?Object.values(s.val()):SEED));
+    fb.on("members",s=>setMembers(s.exists()?s.val():{}));
+    fb.on("batches",s=>setBatches(s.exists()?Object.values(s.val()):[]));
+    try{const s=sessionStorage.getItem(SESS);if(s){setSess(JSON.parse(s));setView("dashboard");}}catch{}
+    setLoading(false);
+  },[fbOk]);
+
+  const login=u=>{setSess(u);setView("dashboard");try{sessionStorage.setItem(SESS,JSON.stringify(u));}catch{}};
+  const logout=()=>{setSess(null);setView("login");setMob(false);try{sessionStorage.removeItem(SESS);}catch{}};
+
+  const isSA=session?.role==="SuperAdmin";
+  const isMgr=session?.role==="Manager"||isSA;
+
+  const ops={
+    saveMember:async m=>{await fb.set("members/"+m.id,m);toast2("Saved");},
+    delMember: async id=>{await fb.del("members/"+id);toast2("Removed","info");},
+    saveUser:  async u=>{await fb.set("users/"+u.id,u);toast2("Saved");},
+    delUser:   async id=>{await fb.del("users/"+id);toast2("Removed","info");},
+    saveBatch: async b=>{await fb.set("batches/"+b.id,b);toast2("Saved");},
+    delBatch:  async id=>{await fb.del("batches/"+id);toast2("Removed","info");},
+  };
+
+  const navItems=[
+    {k:"dashboard",ico:"📋",lbl:"My Team"},
+    ...(isMgr?[{k:"upload",ico:"📤",lbl:"Upload"}]:[]),
+    ...(isMgr?[{k:"admin",ico:"⚙️",lbl:"Users"}]:[]),
+    ...(isMgr?[{k:"batch",ico:"🎓",lbl:"Batches"}]:[]),
+    ...(isSA? [{k:"summary",ico:"📊",lbl:"Summary"}]:[]),
+  ];
+
+  if(loading||!fbOk)return(
+    <div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:T.bg0}}>
+      <div style={{textAlign:"center"}}>
+        <div style={{width:40,height:40,border:"3px solid "+T.acc,borderTopColor:"transparent",
+          borderRadius:"50%",animation:"spin .7s linear infinite",margin:"0 auto 14px"}}/>
+        <p style={{color:T.t2,fontSize:13}}>Connecting to Firebase…</p>
+      </div>
+    </div>
+  );
+
+  return(
+    <div style={{minHeight:"100vh",background:T.bg0}}>
+      {toast&&<Toast msg={toast.msg} type={toast.type}/>}
+
+      {session&&(
+        <header style={{background:T.bg1,borderBottom:"1px solid rgba(255,255,255,.07)",
+          padding:"0 20px",height:58,display:"flex",alignItems:"center",justifyContent:"space-between",
+          position:"sticky",top:0,zIndex:100}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <img src={LOGO} alt="OcubeServices" style={{height:28}}/>
+            <div style={{width:1,height:22,background:"rgba(255,255,255,.1)"}}/>
+            <div>
+              <div style={{fontWeight:700,fontSize:13,color:T.t0}}>RAG Status Tracker</div>
+              <div style={{fontSize:10,color:T.t2}}>Attrition Intelligence · Live</div>
+            </div>
+          </div>
+          <nav className="hide-mob" style={{display:"flex",alignItems:"center",gap:2}}>
+            {navItems.map(n=>(
+              <button key={n.k} onClick={()=>setView(n.k)}
+                style={{border:"none",background:view===n.k?"rgba(124,58,237,.25)":"transparent",
+                  color:view===n.k?"#c4b5fd":T.t1,borderRadius:8,padding:"6px 13px",
+                  fontWeight:600,fontSize:13,cursor:"pointer",fontFamily:"inherit",transition:"all .15s"}}>
+                {n.ico} {n.lbl}
+              </button>
+            ))}
+            <div style={{width:1,height:20,background:"rgba(255,255,255,.1)",margin:"0 8px"}}/>
+            <span style={{fontSize:12,color:T.t2,marginRight:8}}>
+              {isSA?"🔑":isMgr?"👔":"👤"} {session.name}
+            </span>
+            <Btn v="ghost" onClick={logout} s={{padding:"5px 11px",fontSize:12}}>Logout</Btn>
+          </nav>
+          <button className="mob-full" onClick={()=>setMob(m=>!m)}
+            style={{display:"none",border:"1px solid rgba(255,255,255,.1)",background:T.bg3,
+              color:T.t0,borderRadius:8,padding:"6px 14px",fontSize:13,cursor:"pointer",fontFamily:"inherit",fontWeight:600}}>
+            ☰
+          </button>
+        </header>
+      )}
+
+      {session&&mob&&(
+        <div style={{background:T.bg1,borderBottom:"1px solid rgba(255,255,255,.07)",padding:"10px 16px 16px",display:"flex",flexDirection:"column",gap:4}}>
+          {navItems.map(n=>(
+            <button key={n.k} onClick={()=>{setView(n.k);setMob(false);}}
+              style={{border:"none",background:view===n.k?"rgba(124,58,237,.2)":"transparent",
+                color:view===n.k?"#c4b5fd":T.t1,borderRadius:8,padding:"10px 14px",
+                fontWeight:600,fontSize:14,cursor:"pointer",fontFamily:"inherit",textAlign:"left"}}>
+              {n.ico} {n.lbl}
+            </button>
+          ))}
+          <button onClick={logout} style={{border:"none",background:"rgba(239,68,68,.1)",color:"#f87171",
+            borderRadius:8,padding:"10px 14px",fontWeight:600,fontSize:14,cursor:"pointer",fontFamily:"inherit",textAlign:"left",marginTop:4}}>
+            🚪 Logout
+          </button>
+        </div>
+      )}
+
+      <main style={{maxWidth:1200,margin:"0 auto",padding:"24px 16px"}}>
+        {view==="login"    &&<LoginView users={users} onLogin={login}/>}
+        {view==="dashboard"&&<DashboardView members={members} users={users} session={session} isMgr={isMgr} isSA={isSA} ops={ops}/>}
+        {view==="upload"   &&<UploadView users={users} members={members} ops={ops} session={session}/>}
+        {view==="admin"    &&<AdminView users={users} ops={ops}/>}
+        {view==="batch"    &&<BatchView members={members} batches={batches} ops={ops}/>}
+        {view==="summary"  &&<SummaryView members={members} users={users} isSA={isSA}/>}
+      </main>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   LOGIN
+════════════════════════════════════════════════════════ */
+function LoginView({users,onLogin}){
+  const[name,setName]=useState("");
+  const[pin,setPin]=useState("");
+  const[err,setErr]=useState("");
+  const[busy,setBusy]=useState(false);
+  const go=()=>{
+    if(!name||!pin)return;
+    setBusy(true);
+    setTimeout(()=>{
+      if(name.trim().toLowerCase()===SUPER.name.toLowerCase()&&pin.trim()===SUPER.pin){onLogin(SUPER);return;}
+      const u=users.find(u=>u.name.trim().toLowerCase()===name.trim().toLowerCase()&&u.pin===pin.trim());
+      if(u){onLogin(u);}else{setErr("Name or PIN is incorrect.");setBusy(false);}
+    },300);
+  };
+  return(
+    <div style={{minHeight:"80vh",display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{width:"100%",maxWidth:400}} className="fade-in">
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <img src={LOGO} alt="OcubeServices" style={{height:40,marginBottom:18}}/>
+          <h1 style={{margin:0,fontSize:22,fontWeight:800,color:T.t0}}>RAG Status Tracker</h1>
+          <p style={{color:T.t2,marginTop:6,fontSize:13}}>Team attrition intelligence · Live sync</p>
+        </div>
+        <div style={{background:T.bg1,borderRadius:16,padding:26,border:"1px solid rgba(255,255,255,.08)",boxShadow:"0 20px 60px rgba(0,0,0,.5)"}}>
+          <Inp label="Your Name" req value={name} onChange={e=>{setName(e.target.value);setErr("");}} placeholder="Enter your full name" onKeyDown={e=>e.key==="Enter"&&go()}/>
+          <Inp label="PIN" req value={pin} onChange={e=>{setPin(e.target.value);setErr("");}} type="password" placeholder="Enter your PIN" onKeyDown={e=>e.key==="Enter"&&go()}/>
+          {err&&<div style={{color:"#f87171",fontSize:13,marginBottom:12,background:"rgba(239,68,68,.1)",padding:"9px 12px",borderRadius:8}}>{err}</div>}
+          <Btn onClick={go} disabled={busy||!name||!pin} s={{width:"100%",padding:"11px 0",fontSize:14,background:T.acc}}>
+            {busy?"Signing in…":"Sign In →"}
+          </Btn>
+          <p style={{fontSize:11,color:T.t2,textAlign:"center",marginTop:14}}>Contact your Manager to get access</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   DASHBOARD
+════════════════════════════════════════════════════════ */
+function DashboardView({members,users,session,isMgr,isSA,ops}){
+  const[modal,setModal]=useState(null);
+  const[fRAG,setFRAG]=useState("All");
+  const[fTL,setFTL]=useState("All");
+  const[fProc,setFProc]=useState("All");
+  const[search,setSearch]=useState("");
+  const[confirm,setConfirm]=useState(null);
+  const[saving,setSaving]=useState(false);
+
+  const all=Object.values(members);
+  const mine=isMgr?all:all.filter(m=>m.tlId===session.id);
+  const tls=[...new Set(mine.map(m=>m.tlId))].map(id=>users.find(u=>u.id===id)).filter(Boolean);
+  const procs=[...new Set(mine.map(m=>m.process))];
+
+  const filtered=mine.filter(m=>{
+    if(fRAG!=="All"&&m.rag!==fRAG)return false;
+    if(fTL!=="All"&&m.tlId!==fTL)return false;
+    if(fProc!=="All"&&m.process!==fProc)return false;
+    if(search&&!m.name.toLowerCase().includes(search.toLowerCase())&&!(m.empId||"").includes(search))return false;
+    return true;
+  });
+
+  const ct={Green:0,Amber:0,Red:0};
+  mine.forEach(m=>{ct[m.rag]=(ct[m.rag]||0)+1;});
+  const estAttr=ct.Red+Math.round(ct.Amber*0.4);
+  const retPct=mine.length?Math.round(((mine.length-estAttr)/mine.length)*100):100;
+
+  const doSave=async m=>{setSaving(true);await ops.saveMember(m);setSaving(false);setModal(null);};
+  const doDel=async id=>{await ops.delMember(id);setModal(null);setConfirm(null);};
+
+  const TH={padding:"10px 14px",textAlign:"left",fontSize:11,fontWeight:700,color:T.t2,
+    textTransform:"uppercase",letterSpacing:".5px",borderBottom:"1px solid rgba(255,255,255,.07)",whiteSpace:"nowrap"};
+  const TD={padding:"11px 14px",fontSize:13,color:T.t0,borderBottom:"1px solid rgba(255,255,255,.04)"};
+
+  return(
+    <div className="fade-in">
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12,marginBottom:22}}>
+        <KPI label="Total Agents" value={mine.length} color={T.acc}/>
+        <KPI label="Green – Staying" value={ct.Green||0} color={T.grn} sub={mine.length?Math.round(ct.Green/mine.length*100)+"%":""}/>
+        <KPI label="Amber – At Risk" value={ct.Amber||0} color={T.amb} sub={mine.length?Math.round(ct.Amber/mine.length*100)+"%":""}/>
+        <KPI label="Red – High Risk" value={ct.Red||0} color={T.red} sub={mine.length?Math.round(ct.Red/mine.length*100)+"%":""}/>
+        <KPI label="Est. Retention" value={retPct+"%"} color={retPct>=80?T.grn:retPct>=60?T.amb:T.red}/>
+      </div>
+
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:12,alignItems:"center"}}>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or Emp ID…"
+          style={{...IS,flex:1,minWidth:180}}/>
+        <select value={fRAG} onChange={e=>setFRAG(e.target.value)} style={{...IS,width:"auto",minWidth:100}}>
+          <option value="All">All RAG</option>
+          {["Green","Amber","Red"].map(r=><option key={r}>{r}</option>)}
+        </select>
+        {isMgr&&procs.length>1&&(
+          <select value={fProc} onChange={e=>setFProc(e.target.value)} style={{...IS,width:"auto",minWidth:120}}>
+            <option value="All">All Processes</option>
+            {procs.map(p=><option key={p}>{p}</option>)}
+          </select>
+        )}
+        {isMgr&&tls.length>1&&(
+          <select value={fTL} onChange={e=>setFTL(e.target.value)} style={{...IS,width:"auto",minWidth:140}}>
+            <option value="All">All TLs</option>
+            {tls.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        )}
+        <Btn onClick={()=>setModal("new")} v="green" s={{padding:"9px 16px"}}>+ Add Agent</Btn>
+      </div>
+
+      <div style={{fontSize:11,color:T.t2,marginBottom:10,display:"flex",alignItems:"center",gap:6}}>
+        <span style={{width:6,height:6,borderRadius:"50%",background:T.grn,animation:"pulse 2s infinite",display:"inline-block"}}/>
+        Live sync — changes appear instantly across all devices
+      </div>
+
+      <div style={{background:T.bg1,borderRadius:14,border:"1px solid rgba(255,255,255,.07)",overflow:"hidden"}}>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%"}}>
+            <thead style={{background:T.bg2}}>
+              <tr>
+                <th style={TH}>Emp ID</th>
+                <th style={TH}>Name</th>
+                {isMgr&&<th style={TH}>Team Lead</th>}
+                <th style={TH}>Process</th>
+                <th style={TH}>RAG</th>
+                <th style={TH}>Remarks</th>
+                <th style={TH}>Updated</th>
+                <th style={TH}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length===0&&(
+                <tr><td colSpan={isMgr?8:7} style={{padding:48,textAlign:"center",color:T.t2,fontSize:14}}>
+                  {mine.length===0?"No agents yet — click + Add Agent or use the Upload tab.":"No results."}
+                </td></tr>
+              )}
+              {filtered.map((m,i)=>{
+                const tl=users.find(u=>u.id===m.tlId);
+                const canEdit=isMgr||m.tlId===session.id;
+                return(
+                  <tr key={m.id} style={{background:i%2===0?"transparent":T.bg2+"55"}}>
+                    <td style={{...TD,fontFamily:"monospace",color:T.t2,fontSize:11}}>{m.empId||"—"}</td>
+                    <td style={{...TD,fontWeight:600}}>{m.name}</td>
+                    {isMgr&&<td style={{...TD,color:T.t1}}>{tl?.name||"—"}</td>}
+                    <td style={TD}>
+                      <span style={{background:T.bg3,color:T.t1,padding:"2px 8px",borderRadius:5,fontSize:11,fontWeight:600,border:"1px solid rgba(255,255,255,.08)"}}>
+                        {m.process}
+                      </span>
+                    </td>
+                    <td style={TD}><Badge rag={m.rag}/></td>
+                    <td style={{...TD,color:T.t1,maxWidth:220,fontSize:12,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.remarks||"—"}</td>
+                    <td style={{...TD,color:T.t2,fontSize:11,whiteSpace:"nowrap"}}>{fmtDate(m.updatedAt)}</td>
+                    <td style={TD}>
+                      {canEdit&&<Btn v="ghost" onClick={()=>setModal(m)} s={{padding:"4px 9px",fontSize:11}}>Edit</Btn>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {filtered.length>0&&(
+          <div style={{padding:"9px 14px",borderTop:"1px solid rgba(255,255,255,.05)",fontSize:11,color:T.t2,display:"flex",justifyContent:"space-between"}}>
+            <span>Showing {filtered.length} of {mine.length}</span>
+            <span>🟢{ct.Green} 🟡{ct.Amber} 🔴{ct.Red}</span>
+          </div>
+        )}
+      </div>
+
+      {modal&&<MemberModal member={modal==="new"?null:modal} users={users} session={session} isMgr={isMgr} onSave={doSave} onDel={id=>setConfirm(id)} onClose={()=>setModal(null)} saving={saving}/>}
+      {confirm&&(
+        <Modal title="Remove Agent?" onClose={()=>setConfirm(null)}>
+          <p style={{color:T.t1,marginBottom:20}}>Permanently remove <strong style={{color:T.t0}}>{members[confirm]?.name}</strong>?</p>
+          <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+            <Btn v="ghost" onClick={()=>setConfirm(null)}>Cancel</Btn>
+            <Btn v="danger" onClick={()=>doDel(confirm)}>Yes, Remove</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+/* ── Member Modal ── */
+function MemberModal({member,users,session,isMgr,onSave,onDel,onClose,saving}){
+  const blank={id:uid(),empId:"",name:"",tlId:session.id,process:session.process||"Busy",rag:"Green",remarks:"No Issues – Will Continue",customRemarks:"",updatedAt:null};
+  const[form,setForm]=useState(member?{customRemarks:"",...member}:blank);
+  const[errors,setErrors]=useState({});
+  const set=(k,v)=>{setForm(f=>({...f,[k]:v}));setErrors(e=>({...e,[k]:undefined}));};
+  const changeRAG=rag=>setForm(f=>({...f,rag,remarks:REASONS[rag][0],customRemarks:""}));
+  const save=()=>{
+    const e={};
+    if(!form.name.trim())e.name="Required";
+    if(!form.tlId)e.tlId="Required";
+    if(Object.keys(e).length){setErrors(e);return;}
+    const remarks=form.remarks==="Other"?(form.customRemarks.trim()||"Other"):form.remarks;
+    onSave({...form,remarks,updatedAt:now()});
+  };
+  const tls=users.filter(u=>u.role==="Team Lead");
+  return(
+    <Modal title={member?"Edit: "+member.name:"Add Agent"} onClose={onClose}>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 14px"}}>
+        <div style={{gridColumn:"1/-1"}}><Inp label="Full Name" req value={form.name} onChange={e=>set("name",e.target.value)} err={errors.name} placeholder="Agent full name"/></div>
+        <Inp label="Emp ID" value={form.empId} onChange={e=>set("empId",e.target.value)} placeholder="e.g. 4287"/>
+        <Sel label="Process" value={form.process} onChange={e=>set("process",e.target.value)} opts={PROCESSES}/>
+      </div>
+      {isMgr&&<Sel label="Team Lead" req value={form.tlId} onChange={e=>set("tlId",e.target.value)} opts={tls.map(u=>({v:u.id,l:u.name}))}/>}
+      <Divider label="RAG Status"/>
+      <div style={{marginBottom:14}}>
+        <label style={{display:"block",fontSize:11,fontWeight:700,color:"#64748b",marginBottom:8,textTransform:"uppercase",letterSpacing:".6px"}}>Attrition Risk *</label>
+        <div style={{display:"flex",gap:8}}>
+          {["Green","Amber","Red"].map(r=>{
+            const rc=RAG_CFG[r];const active=form.rag===r;
+            return(
+              <button key={r} onClick={()=>changeRAG(r)}
+                style={{flex:1,padding:"12px 4px",borderRadius:10,border:"2px solid "+(active?rc.bg:"rgba(255,255,255,.1)"),
+                  background:active?rc.dim:"transparent",color:active?rc.text:T.t2,
+                  fontWeight:700,fontSize:12,cursor:"pointer",fontFamily:"inherit",
+                  boxShadow:active?"0 0 16px "+rc.glow:"none",textAlign:"center",transition:"all .15s"}}>
+                <div style={{fontSize:16,marginBottom:2}}>{r==="Green"?"🟢":r==="Amber"?"🟡":"🔴"}</div>
+                <div>{r}</div>
+                <div style={{fontSize:10,opacity:.7,marginTop:1}}>{r==="Green"?"Staying":r==="Amber"?"At Risk":"High Risk"}</div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <Sel label="Reason" value={form.remarks} onChange={e=>set("remarks",e.target.value)} opts={REASONS[form.rag].map(r=>({v:r,l:r}))}/>
+      {form.remarks==="Other"&&<Txta label="Details" value={form.customRemarks} onChange={e=>set("customRemarks",e.target.value)} placeholder="Describe the situation…"/>}
+      <div style={{display:"flex",gap:8,marginTop:8,justifyContent:"space-between",flexWrap:"wrap"}}>
+        {member&&<Btn v="danger" onClick={()=>onDel(member.id)}>Remove</Btn>}
+        <div style={{display:"flex",gap:8,marginLeft:"auto"}}>
+          <Btn v="ghost" onClick={onClose}>Cancel</Btn>
+          <Btn onClick={save} disabled={saving} s={{background:T.acc}}>{saving?"Saving…":"Save"}</Btn>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   UPLOAD
+════════════════════════════════════════════════════════ */
+function UploadView({users,members,ops,session}){
+  const[preview,setPreview]=useState([]);
+  const[err,setErr]=useState("");
+  const[uploading,setUploading]=useState(false);
+  const[done,setDone]=useState(false);
+  const[drag,setDrag]=useState(false);
+  const ref=useRef();
+  const tls=users.filter(u=>u.role==="Team Lead");
+
+  const parse=file=>{
+    setErr("");setDone(false);
+    const r=new FileReader();
+    r.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:"binary"});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{defval:""});
+        if(!rows.length){setErr("Sheet is empty.");return;}
+        const mapped=rows.map(r=>{
+          const empId=String(r["Emp ID"]||r["EmpID"]||r["emp_id"]||r["Employee ID"]||"").trim();
+          const name=String(r["Name"]||r["Full Name"]||r["Agent Name"]||"").trim();
+          const process=String(r["Process"]||session.process||"Busy").trim();
+          const tlName=String(r["Team Lead"]||r["TL"]||"").trim();
+          const tl=tls.find(u=>u.name.toLowerCase()===tlName.toLowerCase())||tls.find(u=>u.id===session.id)||tls[0];
+          return{empId,name,process,tlId:tl?.id||"",tlName:tl?.name||"—",_ok:!!name};
+        }).filter(r=>r._ok);
+        if(!mapped.length){setErr("No valid rows. Columns needed: Emp ID, Name, Process, Team Lead");return;}
+        setPreview(mapped);
+      }catch(ex){setErr("Could not read file: "+ex.message);}
+    };
+    r.readAsBinaryString(file);
+  };
+
+  const doImport=async()=>{
+    setUploading(true);
+    const existing=Object.values(members);
+    for(const row of preview){
+      const found=existing.find(m=>m.empId&&m.empId===row.empId);
+      if(found){await ops.saveMember({...found,name:row.name,process:row.process,tlId:row.tlId,updatedAt:now()});}
+      else{await ops.saveMember({id:uid(),empId:row.empId,name:row.name,process:row.process,tlId:row.tlId,rag:"Green",remarks:"No Issues – Will Continue",updatedAt:now()});}
+    }
+    setUploading(false);setPreview([]);setDone(true);
+    setTimeout(()=>setDone(false),5000);
+  };
+
+  const dlTemplate=()=>{
+    const ws=XLSX.utils.aoa_to_sheet([["Emp ID","Name","Process","Team Lead"],["1001","Rahul Sharma","Busy","Amit Verma"],["1002","Priya Singh","KIWI","Gaurav Sharma"]]);
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Agents");
+    XLSX.writeFile(wb,"RAG_Upload_Template.xlsx");
+  };
+
+  return(
+    <div className="fade-in" style={{maxWidth:780,margin:"0 auto"}}>
+      <h2 style={{margin:"0 0 6px",fontSize:19,fontWeight:800,color:T.t0}}>Upload Agents List</h2>
+      <p style={{color:T.t1,fontSize:13,marginBottom:20}}>Import from Excel. Matching Emp IDs update; new ones added as Green.</p>
+
+      <div style={{background:T.bg2,border:"1px solid rgba(255,255,255,.07)",borderRadius:12,padding:"14px 16px",marginBottom:18,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+        <div style={{flex:1}}>
+          <div style={{fontWeight:600,color:T.t0,fontSize:13}}>Download Template</div>
+          <div style={{fontSize:12,color:T.t2,marginTop:2}}>Correct headers: Emp ID · Name · Process · Team Lead</div>
+        </div>
+        <Btn v="ghost" onClick={dlTemplate}>⬇ Template</Btn>
+      </div>
+
+      <div onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)}
+        onDrop={e=>{e.preventDefault();setDrag(false);const f=e.dataTransfer.files[0];if(f)parse(f);}}
+        onClick={()=>ref.current.click()}
+        style={{border:"2px dashed "+(drag?T.acc:"rgba(255,255,255,.12)"),borderRadius:14,padding:"40px 20px",
+          textAlign:"center",cursor:"pointer",background:drag?"rgba(124,58,237,.08)":T.bg1,
+          transition:"all .2s",marginBottom:16}}>
+        <div style={{fontSize:32,marginBottom:10}}>📁</div>
+        <div style={{fontWeight:700,color:T.t0,fontSize:14,marginBottom:4}}>Drop Excel file here</div>
+        <div style={{color:T.t2,fontSize:12}}>or click to browse · .xlsx / .xls</div>
+        <input ref={ref} type="file" accept=".xlsx,.xls" onChange={e=>{const f=e.target.files[0];if(f)parse(f);}} style={{display:"none"}}/>
+      </div>
+
+      {err&&<div style={{background:"rgba(239,68,68,.1)",border:"1px solid rgba(239,68,68,.2)",borderRadius:9,padding:"10px 14px",color:"#f87171",fontSize:13,marginBottom:14}}>{err}</div>}
+      {done&&<div style={{background:"rgba(22,163,74,.1)",border:"1px solid rgba(22,163,74,.2)",borderRadius:9,padding:"10px 14px",color:"#4ade80",fontSize:13,marginBottom:14}}>Import complete!</div>}
+
+      {preview.length>0&&(
+        <div>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+            <span style={{fontWeight:700,color:T.t0,fontSize:13}}>{preview.length} agents ready</span>
+            <div style={{display:"flex",gap:8}}>
+              <Btn v="ghost" onClick={()=>setPreview([])}>Clear</Btn>
+              <Btn onClick={doImport} disabled={uploading} s={{background:T.acc}}>{uploading?"Importing…":"Import All"}</Btn>
+            </div>
+          </div>
+          <div style={{background:T.bg1,borderRadius:12,border:"1px solid rgba(255,255,255,.07)",overflow:"hidden",maxHeight:340,overflowY:"auto"}}>
+            <table style={{width:"100%"}}>
+              <thead style={{background:T.bg2}}>
+                <tr>{["Emp ID","Name","Process","Team Lead"].map(h=><th key={h} style={{padding:"9px 13px",textAlign:"left",fontSize:11,fontWeight:700,color:T.t2,textTransform:"uppercase",letterSpacing:".5px",borderBottom:"1px solid rgba(255,255,255,.07)"}}>{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {preview.map((r,i)=>(
+                  <tr key={i} style={{borderBottom:"1px solid rgba(255,255,255,.04)"}}>
+                    <td style={{padding:"8px 13px",fontSize:11,fontFamily:"monospace",color:T.t2}}>{r.empId||"—"}</td>
+                    <td style={{padding:"8px 13px",fontSize:13,fontWeight:600,color:T.t0}}>{r.name}</td>
+                    <td style={{padding:"8px 13px",fontSize:12,color:T.t1}}>{r.process}</td>
+                    <td style={{padding:"8px 13px",fontSize:12,color:T.t1}}>{r.tlName}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   SUMMARY  (super-admin only)
+════════════════════════════════════════════════════════ */
+function SummaryView({members,users,isSA}){
+  const all=Object.values(members);
+  const ct={Green:0,Amber:0,Red:0};
+  all.forEach(m=>{ct[m.rag]=(ct[m.rag]||0)+1;});
+  const est=ct.Red+Math.round(ct.Amber*0.4);
+  const ret=all.length?Math.round(((all.length-est)/all.length)*100):100;
+
+  const byProc={};
+  all.forEach(m=>{
+    if(!byProc[m.process])byProc[m.process]={G:0,A:0,R:0,t:0};
+    byProc[m.process][m.rag[0]]++;byProc[m.process].t++;
+  });
+
+  const exportFull=()=>{
+    const rows=[["Emp ID","Full Name","Team Lead","Process","RAG","Remarks","Last Updated"]];
+    all.forEach(m=>{
+      const tl=users.find(u=>u.id===m.tlId);
+      rows.push([m.empId||"",m.name,tl?.name||"",m.process,m.rag,m.remarks,fmtDate(m.updatedAt)]);
+    });
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"RAG Detail");
+    const sum=[
+      ["RAG Summary Report"],["Generated",new Date().toLocaleString("en-IN")],[""],
+      ["Metric","Value"],["Total Agents",all.length],
+      ["Green – Staying",ct.Green],["Amber – At Risk",ct.Amber],["Red – High Risk",ct.Red],
+      ["Estimated Attrition",est],["Estimated Retention",ret+"%"],
+    ];
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),"Summary");
+    XLSX.writeFile(wb,"RAG_Report_"+new Date().toISOString().slice(0,10)+".xlsx");
+  };
+
+  const TH={padding:"10px 14px",textAlign:"left",fontSize:11,fontWeight:700,color:T.t2,textTransform:"uppercase",letterSpacing:".5px",borderBottom:"1px solid rgba(255,255,255,.07)"};
+  const TD={padding:"11px 14px",fontSize:13,borderBottom:"1px solid rgba(255,255,255,.04)"};
+
+  return(
+    <div className="fade-in">
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:22,flexWrap:"wrap",gap:10}}>
+        <div>
+          <h2 style={{margin:0,fontSize:19,fontWeight:800,color:T.t0}}>Full RAG Report</h2>
+          <p style={{margin:"5px 0 0",color:T.t1,fontSize:13}}>Organisation-wide · Admin access only</p>
+        </div>
+        {isSA&&<Btn onClick={exportFull} s={{background:T.acc,padding:"10px 18px"}}>⬇ Download Report (.xlsx)</Btn>}
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:12,marginBottom:24}}>
+        <KPI label="Total" value={all.length} color={T.acc}/>
+        <KPI label="Green" value={ct.Green} color={T.grn} sub={all.length?Math.round(ct.Green/all.length*100)+"%":""}/>
+        <KPI label="Amber" value={ct.Amber} color={T.amb} sub={all.length?Math.round(ct.Amber/all.length*100)+"%":""}/>
+        <KPI label="Red" value={ct.Red} color={T.red} sub={all.length?Math.round(ct.Red/all.length*100)+"%":""}/>
+        <KPI label="Est. Attrition" value={est} color={est>5?T.red:T.amb}/>
+        <KPI label="Retention %" value={ret+"%"} color={ret>=80?T.grn:ret>=60?T.amb:T.red}/>
+      </div>
+
+      <div style={{background:T.bg1,borderRadius:14,border:"1px solid rgba(255,255,255,.07)",overflow:"hidden"}}>
+        <div style={{padding:"14px 18px",borderBottom:"1px solid rgba(255,255,255,.07)",fontWeight:700,color:T.t0,fontSize:13}}>Process-wise Breakdown</div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%"}}>
+            <thead style={{background:T.bg2}}>
+              <tr>{["Process","Total","Green","Amber","Red","Est. Attrition","Retention"].map(h=><th key={h} style={TH}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {Object.entries(byProc).map(([proc,d],i)=>{
+                const pEst=d.R+Math.round(d.A*0.4);
+                const pRet=d.t?Math.round(((d.t-pEst)/d.t)*100):100;
+                return(
+                  <tr key={proc} style={{background:i%2===0?"transparent":T.bg2+"44"}}>
+                    <td style={{...TD,fontWeight:600,color:T.t0}}>{proc}</td>
+                    <td style={{...TD,color:T.t1}}>{d.t}</td>
+                    <td style={{...TD,color:T.grn,fontWeight:700}}>{d.G}</td>
+                    <td style={{...TD,color:T.amb,fontWeight:700}}>{d.A}</td>
+                    <td style={{...TD,color:T.red,fontWeight:700}}>{d.R}</td>
+                    <td style={{...TD,color:pEst>0?T.red:T.grn,fontWeight:700}}>{pEst}</td>
+                    <td style={{...TD}}><span style={{color:pRet>=80?T.grn:pRet>=60?T.amb:T.red,fontWeight:700}}>{pRet}%</span></td>
+                  </tr>
+                );
+              })}
+              {!Object.keys(byProc).length&&<tr><td colSpan={7} style={{padding:40,textAlign:"center",color:T.t2}}>No data yet.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   ADMIN
+════════════════════════════════════════════════════════ */
+function AdminView({users,ops}){
+  const[modal,setModal]=useState(null);
+  const[confirm,setConfirm]=useState(null);
+  const doSave=async u=>{await ops.saveUser(u);setModal(null);};
+  const doDel=async id=>{await ops.delUser(id);setModal(null);setConfirm(null);};
+
+  const Sec=({title,rows})=>(
+    <div style={{marginBottom:22}}>
+      <div style={{fontSize:11,fontWeight:700,color:T.t2,textTransform:"uppercase",letterSpacing:".6px",marginBottom:8}}>{title}</div>
+      <div style={{background:T.bg1,borderRadius:12,border:"1px solid rgba(255,255,255,.07)",overflow:"hidden"}}>
+        <table style={{width:"100%"}}>
+          <thead style={{background:T.bg2}}>
+            <tr>{["Name","Process","PIN",""].map(h=><th key={h} style={{padding:"9px 14px",textAlign:"left",fontSize:11,fontWeight:700,color:T.t2,textTransform:"uppercase",letterSpacing:".5px",borderBottom:"1px solid rgba(255,255,255,.07)"}}>{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.length===0&&<tr><td colSpan={4} style={{padding:"18px 14px",color:T.t2,fontSize:13}}>None yet.</td></tr>}
+            {rows.map((u,i)=>(
+              <tr key={u.id} style={{borderBottom:"1px solid rgba(255,255,255,.04)",background:i%2===0?"transparent":T.bg2+"44"}}>
+                <td style={{padding:"10px 14px",fontWeight:600,color:T.t0,fontSize:13}}>{u.name}</td>
+                <td style={{padding:"10px 14px",color:T.t1,fontSize:13}}>{u.process}</td>
+                <td style={{padding:"10px 14px",fontFamily:"monospace",color:T.t2,fontSize:13}}>{"●".repeat(Math.max((u.pin||"").length,4))}</td>
+                <td style={{padding:"10px 14px",textAlign:"right"}}><Btn v="ghost" onClick={()=>setModal(u)} s={{padding:"4px 9px",fontSize:11}}>Edit</Btn></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+
+  return(
+    <div className="fade-in">
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+        <div>
+          <h2 style={{margin:0,fontSize:19,fontWeight:800,color:T.t0}}>User Management</h2>
+          <p style={{margin:"5px 0 0",color:T.t1,fontSize:13}}>{users.length} users</p>
+        </div>
+        <Btn onClick={()=>setModal({id:"u_"+uid(),name:"",role:"Team Lead",process:"Busy",pin:""})} s={{background:T.acc}}>+ Add User</Btn>
+      </div>
+      <Sec title="Managers" rows={users.filter(u=>u.role==="Manager")}/>
+      <Sec title="Team Leads" rows={users.filter(u=>u.role==="Team Lead")}/>
+      {modal&&<UserModal user={modal} onSave={doSave} onDel={id=>setConfirm(id)} onClose={()=>setModal(null)}/>}
+      {confirm&&(
+        <Modal title="Remove User?" onClose={()=>setConfirm(null)}>
+          <p style={{color:T.t1,marginBottom:20}}>Remove <strong style={{color:T.t0}}>{users.find(u=>u.id===confirm)?.name}</strong>?</p>
+          <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+            <Btn v="ghost" onClick={()=>setConfirm(null)}>Cancel</Btn>
+            <Btn v="danger" onClick={()=>doDel(confirm)}>Yes, Remove</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function UserModal({user,onSave,onDel,onClose}){
+  const[form,setForm]=useState({...user});
+  const[show,setShow]=useState(false);
+  const[err,setErr]=useState({});
+  const[saving,setSaving]=useState(false);
+  const set=(k,v)=>{setForm(f=>({...f,[k]:v}));setErr(e=>({...e,[k]:undefined}));};
+  const isNew=!user.name;
+  const save=async()=>{
+    const e={};
+    if(!form.name.trim())e.name="Required";
+    if((form.pin||"").length<4)e.pin="Min 4 digits";
+    if(Object.keys(e).length){setErr(e);return;}
+    setSaving(true);await onSave(form);setSaving(false);
+  };
+  return(
+    <Modal title={isNew?"Add User":"Edit: "+user.name} onClose={onClose}>
+      <Inp label="Full Name" req value={form.name} onChange={e=>set("name",e.target.value)} err={err.name}/>
+      <Sel label="Role" value={form.role} onChange={e=>set("role",e.target.value)} opts={ROLES}/>
+      <Sel label="Process" value={form.process} onChange={e=>set("process",e.target.value)} opts={PROCESSES}/>
+      <div style={{marginBottom:14}}>
+        <label style={{display:"block",fontSize:11,fontWeight:700,color:"#64748b",marginBottom:5,textTransform:"uppercase",letterSpacing:".6px"}}>PIN *</label>
+        <div style={{display:"flex",gap:8}}>
+          <input value={form.pin} onChange={e=>set("pin",e.target.value)} type={show?"text":"password"}
+            placeholder="Min 4 digits" style={{...IS,flex:1,borderColor:err.pin?"#ef4444":"rgba(255,255,255,.1)"}}/>
+          <button onClick={()=>setShow(s=>!s)} style={{border:"1px solid rgba(255,255,255,.1)",borderRadius:8,padding:"0 12px",background:T.bg3,cursor:"pointer",fontSize:14,color:T.t1}}>{show?"🙈":"👁"}</button>
+        </div>
+        {err.pin&&<p style={{color:"#f87171",fontSize:12,marginTop:4}}>{err.pin}</p>}
+      </div>
+      <div style={{display:"flex",gap:8,justifyContent:"space-between",marginTop:8,flexWrap:"wrap"}}>
+        {!isNew&&<Btn v="danger" onClick={()=>onDel(user.id)}>Remove</Btn>}
+        <div style={{display:"flex",gap:8,marginLeft:"auto"}}>
+          <Btn v="ghost" onClick={onClose}>Cancel</Btn>
+          <Btn onClick={save} disabled={saving} s={{background:T.acc}}>{saving?"Saving…":"Save"}</Btn>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/* ════════════════════════════════════════════════════════
+   BATCHES
+════════════════════════════════════════════════════════ */
+function BatchView({members,batches,ops}){
+  const[modal,setModal]=useState(null);
+  const[confirm,setConfirm]=useState(null);
+  const atRisk=Object.values(members).filter(m=>m.rag!=="Green");
+  const byProc={};
+  atRisk.forEach(m=>{if(!byProc[m.process])byProc[m.process]=[];byProc[m.process].push(m);});
+  const doSave=async b=>{await ops.saveBatch(b);setModal(null);};
+  const doDel=async id=>{await ops.delBatch(id);setConfirm(null);};
+  const active=batches.filter(b=>b.status==="Active");
+  const planned=batches.filter(b=>b.status==="Planned");
+  const done2=batches.filter(b=>b.status==="Completed"||b.status==="Cancelled");
+
+  return(
+    <div className="fade-in">
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+        <div>
+          <h2 style={{margin:0,fontSize:19,fontWeight:800,color:T.t0}}>Training Batch Planner</h2>
+          <p style={{margin:"5px 0 0",color:T.t1,fontSize:13}}>Plan replacement batches based on live attrition risk</p>
+        </div>
+        <Btn onClick={()=>setModal({id:"b_"+uid(),name:"",process:"Busy",size:"",startDate:"",trainer:"",venue:"",notes:"",status:"Planned"})} s={{background:T.acc}}>+ Plan Batch</Btn>
+      </div>
+
+      {Object.keys(byProc).length>0?(
+        <div style={{background:T.bg1,borderRadius:14,padding:18,marginBottom:20,border:"1px solid rgba(255,255,255,.07)"}}>
+          <div style={{fontWeight:700,fontSize:13,color:T.t0,marginBottom:12}}>Risk-based Recommendations</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(190px,1fr))",gap:10}}>
+            {Object.entries(byProc).map(([proc,mems])=>{
+              const r=mems.filter(m=>m.rag==="Red").length;
+              const a=mems.filter(m=>m.rag==="Amber").length;
+              const sug=r+Math.ceil(a*0.5);
+              return(
+                <div key={proc} style={{border:"1px solid rgba(239,68,68,.2)",borderRadius:10,padding:"13px 14px",background:"rgba(239,68,68,.04)"}}>
+                  <div style={{fontWeight:700,color:T.t0,fontSize:13,marginBottom:5}}>{proc}</div>
+                  <div style={{fontSize:12,color:T.t1,lineHeight:1.8,marginBottom:8}}>🔴 {r} high · 🟡 {a} watch</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#c4b5fd",marginBottom:8}}>~{sug} seats</div>
+                  <button onClick={()=>setModal({id:"b_"+uid(),name:proc+" Replacement Batch",process:proc,size:String(sug),startDate:"",trainer:"",venue:"",notes:"",status:"Planned"})}
+                    style={{width:"100%",padding:"6px 0",fontSize:12,background:T.acc,color:"#fff",borderRadius:7,border:"none",fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>
+                    Plan →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ):(
+        <div style={{background:"rgba(22,163,74,.06)",border:"1px solid rgba(22,163,74,.2)",borderRadius:10,padding:"12px 16px",marginBottom:18,color:"#4ade80",fontSize:13}}>
+          All agents are Green — no replacements needed right now.
+        </div>
+      )}
+
+      {[{label:"Active",items:active},{label:"Planned",items:planned},{label:"Completed / Cancelled",items:done2}].map(({label,items})=>
+        items.length>0&&(
+          <div key={label} style={{marginBottom:18}}>
+            <div style={{fontSize:11,fontWeight:700,color:T.t2,textTransform:"uppercase",letterSpacing:".6px",marginBottom:8}}>{label}</div>
+            <div style={{display:"grid",gap:8}}>
+              {items.map(b=>(
+                <div key={b.id} style={{background:T.bg1,borderRadius:12,padding:"14px 18px",border:"1px solid rgba(255,255,255,.07)",display:"flex",gap:14,alignItems:"flex-start",flexWrap:"wrap"}}>
+                  <div style={{flex:1,minWidth:180}}>
+                    <div style={{fontWeight:700,fontSize:13,color:T.t0,marginBottom:3}}>{b.name||b.process+" Batch"}</div>
+                    <div style={{fontSize:12,color:T.t1,lineHeight:1.9}}>
+                      {b.process&&<span>📂 {b.process} · </span>}{b.size&&<span>🪑 {b.size} seats · </span>}
+                      📅 {b.startDate?fmtDate(b.startDate):"TBD"}
+                      {b.trainer&&<><br/>👨‍🏫 {b.trainer}</>}{b.venue&&<> · 📍 {b.venue}</>}
+                    </div>
+                    {b.notes&&<div style={{fontSize:12,color:T.t1,marginTop:5,padding:"5px 9px",background:T.bg2,borderRadius:5}}>📝 {b.notes}</div>}
+                  </div>
+                  <div style={{display:"flex",gap:7,alignItems:"center",flexShrink:0}}>
+                    <SPill st={b.status}/>
+                    <Btn v="ghost" onClick={()=>setModal(b)} s={{padding:"4px 9px",fontSize:11}}>Edit</Btn>
+                    <Btn v="danger" onClick={()=>setConfirm(b.id)} s={{padding:"4px 9px",fontSize:11}}>Del</Btn>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      )}
+      {!batches.length&&!Object.keys(byProc).length&&(
+        <div style={{background:T.bg1,borderRadius:14,padding:48,textAlign:"center",color:T.t2,border:"1px solid rgba(255,255,255,.07)"}}>
+          No batches yet.
+        </div>
+      )}
+      {modal&&<BatchModal batch={modal} onSave={doSave} onClose={()=>setModal(null)}/>}
+      {confirm&&(
+        <Modal title="Delete Batch?" onClose={()=>setConfirm(null)}>
+          <p style={{color:T.t1,marginBottom:20}}>Permanently delete this batch?</p>
+          <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+            <Btn v="ghost" onClick={()=>setConfirm(null)}>Cancel</Btn>
+            <Btn v="danger" onClick={()=>doDel(confirm)}>Delete</Btn>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function SPill({st}){
+  const map={Planned:[T.acc,"rgba(124,58,237,.15)"],Active:[T.grn,"rgba(34,197,94,.12)"],Completed:[T.t2,T.bg3],Cancelled:[T.red,"rgba(239,68,68,.1)"]};
+  const[c,bg]=map[st]||[T.t2,T.bg3];
+  return<span style={{background:bg,color:c,padding:"3px 10px",borderRadius:20,fontSize:11,fontWeight:700,whiteSpace:"nowrap",border:"1px solid "+c+"33"}}>{st}</span>;
+}
+
+function BatchModal({batch,onSave,onClose}){
+  const[form,setForm]=useState({...batch});
+  const[saving,setSaving]=useState(false);
+  const set=(k,v)=>setForm(f=>({...f,[k]:v}));
+  const save=async()=>{setSaving(true);await onSave(form);setSaving(false);};
+  return(
+    <Modal title={batch.name?"Edit: "+batch.name:"New Batch"} onClose={onClose}>
+      <Inp label="Batch Name" value={form.name} onChange={e=>set("name",e.target.value)} placeholder="e.g. Busy – July Replacement"/>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"0 14px"}}>
+        <Sel label="Process" value={form.process} onChange={e=>set("process",e.target.value)} opts={PROCESSES}/>
+        <Inp label="Seats" value={form.size} onChange={e=>set("size",e.target.value)} type="number" placeholder="e.g. 15"/>
+        <Inp label="Start Date" value={form.startDate} onChange={e=>set("startDate",e.target.value)} type="date"/>
+        <Sel label="Status" value={form.status} onChange={e=>set("status",e.target.value)} opts={["Planned","Active","Completed","Cancelled"]}/>
+        <Inp label="Trainer" value={form.trainer||""} onChange={e=>set("trainer",e.target.value)} placeholder="e.g. Rahul Singh"/>
+        <Inp label="Venue" value={form.venue||""} onChange={e=>set("venue",e.target.value)} placeholder="e.g. Training Room 2"/>
+      </div>
+      <Txta label="Notes" value={form.notes} onChange={e=>set("notes",e.target.value)} placeholder="Any additional info…"/>
+      <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+        <Btn v="ghost" onClick={onClose}>Cancel</Btn>
+        <Btn onClick={save} disabled={saving} s={{background:T.acc}}>{saving?"Saving…":"Save"}</Btn>
+      </div>
+    </Modal>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
